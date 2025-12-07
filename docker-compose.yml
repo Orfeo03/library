@@ -1,0 +1,67 @@
+services:
+  # PostgreSQL Database
+  db:
+    image: postgres:15-alpine
+    container_name: library_db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: library_password
+      POSTGRES_DB: library_db
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - library_network
+
+  # Flask Backend
+  backend:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    container_name: library_backend
+    environment:
+      DB_HOST: db
+      DB_NAME: library_db
+      DB_USER: postgres
+      DB_PASSWORD: library_password
+      DB_PORT: 5432
+      FLASK_APP: app.py
+      FLASK_ENV: production
+      SECRET_KEY: your-secret-key-change-this
+    ports:
+      - "5000:5000"
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - ./server:/app
+    networks:
+      - library_network
+    restart: unless-stopped
+
+  # React Frontend
+  frontend:
+    build:
+      context: ./client
+      dockerfile: Dockerfile
+    container_name: library_frontend
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    networks:
+      - library_network
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+
+networks:
+  library_network:
+    driver: bridge

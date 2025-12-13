@@ -1,0 +1,8 @@
+books_backup.sql
+.env
+__pycache__/
+*.pyc
+*.pyo
+venv/
+env/
+*.log
